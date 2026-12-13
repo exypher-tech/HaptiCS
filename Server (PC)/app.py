@@ -47,7 +47,6 @@ class App:
                         lightcolor=PANEL, darkcolor=PANEL)
         style.configure("Vertical.TScrollbar", background="#464646", troughcolor=BG,
                         arrowcolor=FG, bordercolor=BG, darkcolor=BG, lightcolor=BG)
-        style.configure("TSeparator", background="#383838")
         style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", FG)])
         self.events = queue.SimpleQueue()
         self.loop = asyncio.new_event_loop()
@@ -103,9 +102,7 @@ class App:
         self.gsi.config(width=18, anchor="w")
         self.values = profiles.load()
         self.editor = None
-        self.position = False
-        button(feedback, "Weapon & jump settings", self.settings, True)
-        self.jump_status = label(feedback, "Jump • Waiting for position")
+        button(feedback, "Weapon settings", self.settings, True)
         self.devices = label(row(5), "Android   •   None")
         label(row(6), "CS2 INSTALLATION")
         directory = row(7)
@@ -157,11 +154,11 @@ class App:
         scroll = ttk.Scrollbar(left)
         scroll.pack(side="right", fill="y")
         choices = tk.Listbox(left, bg=PANEL, fg=FG, selectbackground="#393939",
-                             selectforeground=FG, relief="flat", height=17,
+                             selectforeground=FG, relief="flat", height=13,
                              exportselection=False, yscrollcommand=scroll.set)
         choices.pack(fill="both", expand=True)
         scroll.config(command=choices.yview)
-        panel = tk.Frame(win, bg=BG, width=440, height=395)
+        panel = tk.Frame(win, bg=BG, width=440, height=260)
         panel.grid(row=1, column=1, sticky="nsew", padx=(20, 0), pady=10)
         panel.pack_propagate(False)
         keys = []
@@ -198,7 +195,7 @@ class App:
                 if not self.hub or self.test["state"] != "normal" or not self.hub.clients:
                     note.config(text="Start the server and connect a phone to preview.")
                     return
-                ms = 50 if kind == "jump" else profiles.duration(key)
+                ms = profiles.duration(key)
                 event = dict(kind="test", count=1, ms=ms, preview=value.get())
                 self.submit(self.hub.broadcast(event), "pulse")
                 note.config(text=f"Preview sent   •   {caption} at {value.get()}%")
@@ -227,11 +224,6 @@ class App:
                          bg=BG, fg=FG, wraplength=385, justify="left").pack(anchor="w")
             else:
                 title(panel, "No matching items").pack(fill="x")
-            ttk.Separator(panel).pack(fill="x", pady=14)
-            title(panel, "Movement   /   All items").pack(fill="x")
-            control("", "jump", "Jump")
-            tk.Label(panel, text="Estimated from rapid ascent. Requires local position data from GSI.",
-                     wraplength=380, justify="left", fg=FG, bg=BG).pack(anchor="w")
 
         def filter_items(*_):
             keys[:] = profiles.matches(query.get())
@@ -324,8 +316,6 @@ class App:
                 names = ", ".join(value) or "None"
                 self.devices.config(text=f"Android ({len(value)})   •   {names}")
                 self.write("Devices: " + names)
-            elif key == "position":
-                self.position = value
             elif key == "gsi":
                 self.seen = value
             elif key == "started" and not value:
@@ -347,8 +337,6 @@ class App:
                 self.write(f"{value} • Check adapter, port and firewall." if value else "Stopped")
             elif value:
                 self.write(str(value))
-        ready = self.position and self.seen and time.monotonic() - self.seen < 6
-        self.jump_status.config(text="Jump • Position available" if ready else "Jump • No position data")
         self.gsi.config(text="GSI   •   " + ("Connected" if time.monotonic()-self.seen < 6 and self.seen else "Waiting"))
         if self.closing and not self.hub:
             self.loop.call_soon_threadsafe(self.loop.stop)

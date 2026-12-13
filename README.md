@@ -10,7 +10,7 @@ Install Python 3.11+ and run **Server (PC) / Launch.cmd**. The launcher handles 
 
 ## Feedback profiles
 
-Open **Weapon & jump settings** on the desktop to search, preview, adjust and reset individual effects. Damage and sustained fire request 100% amplitude regardless of saved profiles. Single shots and jump intensity remain adjustable. Jump uses a local height estimate only when GSI supplies sufficient position data. See the [user guide](USER_GUIDE.md) for limitations.
+Open **Weapon settings** on the desktop to search, preview, adjust and reset individual effects. Damage and sustained fire request 100% amplitude regardless of saved profiles. Single-shot intensity remains adjustable. See the [user guide](USER_GUIDE.md) for limitations.
 
 ## How it works
 

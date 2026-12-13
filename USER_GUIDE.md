@@ -26,11 +26,10 @@ Start CS2 and join a practice match. The PC should show **GSI Connected** once t
 
 ## Adjust the vibrations
 
-Open **Weapon & jump settings** on your PC and search for an item.
+Open **Weapon settings** on your PC and search for an item.
 
 - **Single shot** controls isolated shots and the first shot of a burst. Rapid follow-up shots and groups of shots reported together always use 100%. Pulse length varies by weapon.
 - **Damage** always uses 100% when you lose health, including fatal hits. Your phone must support adjustable vibration to reproduce the requested strength.
-- **Jump** applies to all items. It estimates jumps from movement and only works when CS2 sends enough position updates.
 
 Click **Test** to feel a setting or **Reset** to restore its default. Changes save automatically. You can switch each type of feedback on or off on your phone.
 

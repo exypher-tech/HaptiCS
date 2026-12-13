@@ -38,15 +38,13 @@ def sample(clip, name="weapon_ak47", hp=100, state="active", uid="1", reserve=90
 
 
 class DetectorTests(unittest.TestCase):
-    def test_jump(self):
+    def test_position_changes_are_ignored(self):
         d = Detector()
         frame = sample(12)
         for i, z in enumerate([0, 14, 27, 38, 45, 33, 0]):
             frame["player"]["position"] = f"0, 0, {z}"
             events = d.feed(frame, 10 + i * .06)
-            self.assertEqual([e["kind"] for e in events], ["jump"] if i == 2 else [])
-        self.assertEqual(d.feed(sample(12)), [])
-        self.assertIsNone(d.motion)
+            self.assertEqual(events, [])
 
     def test_grenade(self):
         d = Detector()
@@ -108,6 +106,7 @@ class DetectorTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             configure(temp, 8765)
             self.assertIn("127.0.0.1:8765/gsi", path.read_text())
+            self.assertNotIn("player_position", path.read_text())
             configure(temp, 8765, True)
             self.assertFalse(path.exists())
 
@@ -136,7 +135,7 @@ class Integration(unittest.IsolatedAsyncioTestCase):
                                      [("fire", 3), ("fire", 1), ("test", 2)])
                     self.assertNotEqual(events[0]["ms"], events[1]["ms"])
                     self.assertEqual([e["power"] for e in events], [255, 230, 255])
-                hub.profiles = {"glock.fire": 70, "glock.damage": 98, ".jump": 80}
+                hub.profiles = {"glock.fire": 70, "glock.damage": 98}
                 for clip in (12, 11):
                     frame = sample(clip, "weapon_glock")
                     frame["player"]["weapons"]["weapon_0"]["type"] = "Pistol"
@@ -149,8 +148,6 @@ class Integration(unittest.IsolatedAsyncioTestCase):
                 async with client.post(f"http://127.0.0.1:{port}/gsi", json=sample(0, "weapon_glock", hp=0)) as response:
                     self.assertEqual(response.status, 200)
                 self.assertEqual(await a.receive_json(), dict(kind="damage", count=2, ms=65, power=255))
-                await hub.broadcast(dict(kind="jump", count=1, ms=50))
-                self.assertEqual((await a.receive_json())["power"], 204)
 
 
 if __name__ == "__main__":

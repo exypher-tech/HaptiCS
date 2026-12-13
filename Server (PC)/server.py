@@ -1,5 +1,4 @@
 import asyncio
-import math
 from profiles import duration, item_id, strength
 import ipaddress
 import re
@@ -104,7 +103,6 @@ def configure(folder, port, remove=False):
         "player_id" "1"
         "player_state" "1"
         "player_weapons" "1"
-        "player_position" "1"
         "round" "1"
     }}
 }}
@@ -115,29 +113,7 @@ def configure(folder, port, remove=False):
 class Detector:
     def __init__(self):
         self.last = None
-        self.motion = None
-        self.jump_time = -1
         self.last_shot = None
-
-    def ascent(self, position, now):
-        previous, self.motion = self.motion, None
-        try:
-            x, y, z = map(float, position.split(","))
-            if not all(map(math.isfinite, (x, y, z))):
-                return False
-        except (AttributeError, ValueError):
-            return False
-        self.motion = (now, z, 0)
-        if previous is None:
-            return False
-        t, height, rise = previous
-        dt, dz = now - t, z - height
-        if 0 < dt <= .22 and 85 < dz / dt < 370 and dz < 55:
-            self.motion = (now, z, rise + dz)
-            if rise > 0 and rise + dz >= 25 and now - self.jump_time > .6:
-                self.jump_time = now
-                return True
-        return False
 
     def feed(self, data, now=None):
         now = time.monotonic() if now is None else now
@@ -149,12 +125,10 @@ class Detector:
         if (not uid or uid != data.get("provider", {}).get("steamid")
                 or player.get("activity", "playing") != "playing"
                 or type(hp) is not int or hp < 0):
-            self.motion = None
             return []
         damage = ([dict(kind="damage", count=2, ms=65)]
                   if old and old[0] == uid and hp < old[1] else [])
         if hp == 0 or phase not in (None, "live"):
-            self.motion = None
             return damage
         held = next((item_id(v.get("name")) for v in player.get("weapons", {}).values()
                      if v.get("state") in ("active", "reloading")), "other")
@@ -169,12 +143,9 @@ class Detector:
         self.last = (uid, hp, gun)
         reset = not old or old[0] != uid or hp > old[1]
         if reset:
-            self.motion = None
-        jump = self.ascent(player.get("position"), now)
-        if reset:
             self.last_shot = None
             return []
-        events = [dict(kind="jump", count=1, ms=50)] if jump else []
+        events = []
         prev = old[2]
         if not gun or not prev or gun[:3] != prev[:3] or gun[3] > prev[3]:
             self.last_shot = None
@@ -271,7 +242,6 @@ class Hub:
                 if now - self.seen > 6:
                     self.detector.last = None
                 events = self.detector.feed(data, now)
-                self.report("position", self.detector.motion is not None)
                 self.seen = now
                 self.report("gsi", now)
                 for event in events:

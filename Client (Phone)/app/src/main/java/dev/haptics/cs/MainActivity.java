@@ -152,7 +152,6 @@ public class MainActivity extends Activity {
         toggle("Firing feedback", "fire");
         toggle("Damage feedback", "damage");
         Vibrator motor = getSystemService(Vibrator.class);
-        toggle("Jump feedback", "jump");
         text(!motor.hasVibrator() ? "No vibration motor" : motor.hasAmplitudeControl()
             ? "Adjust individual effects on your PC." : "Fixed intensity on this device", 15, WHITE);
         button("Test Vibration", false, v -> Link.pulse(this, "test", 100, 255, 2));

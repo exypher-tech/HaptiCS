@@ -20,7 +20,7 @@ ITEMS = {**GUNS, "hegrenade": "High Explosive Grenade", "flashbang": "Flashbang"
          "incgrenade": "Incendiary Grenade", "decoy": "Decoy Grenade",
          "knife": "Knife", "c4": "C4", "other": "Other / unarmed"}
 PATH = Path(os.getenv("LOCALAPPDATA", Path.home())) / "HaptiCS" / "profiles.json"
-DEFAULT = {"fire": 90, "damage": 100, "jump": 80, "test": 100}
+DEFAULT = {"fire": 90, "damage": 100, "test": 100}
 
 
 def item_id(name):
@@ -40,7 +40,7 @@ def matches(query):
 def load(path=PATH):
     try:
         data = json.loads(path.read_text(encoding="utf8"))
-        return {k: v for k, v in data.items() if type(v) is int and 70 <= v <= 100}
+        return {k: v for k, v in data.items() if k.endswith(".fire") and type(v) is int and 70 <= v <= 100}
     except (OSError, ValueError, AttributeError):
         return {}
 

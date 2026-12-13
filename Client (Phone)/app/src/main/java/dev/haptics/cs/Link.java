@@ -119,7 +119,7 @@ public class Link extends Service {
                         JSONObject j = new JSONObject(message);
                         String kind = j.getString("kind");
                         int ms = j.getInt("ms"), power = j.getInt("power"), n = j.getInt("count");
-                        if (kind.matches("fire|damage|jump|test") && ms > 0 && ms <= 120 &&
+                        if (kind.matches("fire|damage|test") && ms > 0 && ms <= 120 &&
                             power > 0 && power <= 255 && n > 0)
                             pulse(Link.this, kind, ms, power, n);
                     } catch (JSONException ignored) {}
