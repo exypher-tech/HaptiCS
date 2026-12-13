@@ -117,6 +117,7 @@ class Detector:
         self.last = None
         self.motion = None
         self.jump_time = -1
+        self.last_shot = None
 
     def ascent(self, position, now):
         previous, self.motion = self.motion, None
@@ -139,6 +140,7 @@ class Detector:
         return False
 
     def feed(self, data, now=None):
+        now = time.monotonic() if now is None else now
         old, self.last = self.last, None
         player = data.get("player") or {}
         uid = player.get("steamid")
@@ -146,9 +148,14 @@ class Detector:
         phase = data.get("round", {}).get("phase")
         if (not uid or uid != data.get("provider", {}).get("steamid")
                 or player.get("activity", "playing") != "playing"
-                or type(hp) is not int or hp <= 0 or phase not in (None, "live")):
+                or type(hp) is not int or hp < 0):
             self.motion = None
             return []
+        damage = ([dict(kind="damage", count=2, ms=65)]
+                  if old and old[0] == uid and hp < old[1] else [])
+        if hp == 0 or phase not in (None, "live"):
+            self.motion = None
+            return damage
         held = next((item_id(v.get("name")) for v in player.get("weapons", {}).values()
                      if v.get("state") in ("active", "reloading")), "other")
         active = [(k, w) for k, w in player.get("weapons", {}).items()
@@ -163,17 +170,21 @@ class Detector:
         reset = not old or old[0] != uid or hp > old[1]
         if reset:
             self.motion = None
-        jump = self.ascent(player.get("position"), time.monotonic() if now is None else now)
+        jump = self.ascent(player.get("position"), now)
         if reset:
+            self.last_shot = None
             return []
         events = [dict(kind="jump", count=1, ms=50)] if jump else []
         prev = old[2]
-        if gun and prev and prev[:3] == gun[:3] and gun[3] < prev[3]:
+        if not gun or not prev or gun[:3] != prev[:3] or gun[3] > prev[3]:
+            self.last_shot = None
+        elif gun[3] < prev[3]:
             ms = duration(held, w.get("type"))
-            events.append(dict(kind="fire", count=prev[3]-gun[3], ms=ms, item=held))
-        if hp < old[1]:
-            events.append(dict(kind="damage", count=2, ms=65, item=held))
-        return events
+            count = prev[3] - gun[3]
+            sustained = count > 1 or (self.last_shot is not None and now - self.last_shot <= .25)
+            self.last_shot = now
+            events.append(dict(kind="fire", count=count, ms=ms, item=held, sustained=sustained))
+        return events + damage
 
 
 class Hub:
@@ -236,7 +247,13 @@ class Hub:
 
     async def broadcast(self, event):
         event = event.copy()
-        percent = event.pop("preview", None) or strength(self.profiles, event.pop("item", ""), event["kind"])
+        item = event.pop("item", "")
+        sustained = event.pop("sustained", False)
+        preview = event.pop("preview", None)
+        if event["kind"] == "damage" or (event["kind"] == "fire" and (sustained or event["count"] > 1)):
+            percent = 100
+        else:
+            percent = preview or strength(self.profiles, item, event["kind"])
         event = dict(event, power=(255 * percent + 50) // 100)
         self.report("log", f"{event['kind'].title()} × {event['count']}")
         async def send(ws):

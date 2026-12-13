@@ -10,7 +10,7 @@ Install Python 3.11+ and run **Server (PC) / Launch.cmd**. The launcher handles 
 
 ## Feedback profiles
 
-Open **Weapon & jump settings** on the desktop to search, preview, adjust and reset individual effects. Hit uses the item held when health decreases. Jump uses a local height estimate only when GSI supplies sufficient position data. See the [user guide](USER_GUIDE.md) for limitations.
+Open **Weapon & jump settings** on the desktop to search, preview, adjust and reset individual effects. Damage and sustained fire request 100% amplitude regardless of saved profiles. Single shots and jump intensity remain adjustable. Jump uses a local height estimate only when GSI supplies sufficient position data. See the [user guide](USER_GUIDE.md) for limitations.
 
 ## How it works
 
@@ -18,9 +18,9 @@ While the phone connection screen is open, it broadcasts a discovery request on 
 
 The Tkinter desktop app runs an aiohttp event loop on a worker thread. CS2 posts Valve GSI snapshots to `http://127.0.0.1:8765/gsi`. Android connects to `ws://<PC IPv4>:8765/haptics`. The port is configurable. Only the WebSocket route listens on the selected LAN interface. Use a trusted private network. The socket has no encryption or pairing, so other devices on that network can subscribe. Never forward the port to the internet.
 
-The detector checks the provider and player IDs, activity, round phase when supplied, health and active weapon. Consecutive snapshots with the same slot, weapon and reserve and a falling clip generate a fire event. Reloads, changes of weapon, lost GSI heartbeats, death and observed respawns reset or replace the comparison baseline. Positive health loss while alive produces a damage event. Fatal damage clears the baseline. Only kind, count, duration and amplitude are sent. The app uses no game memory, injection, hooks, input automation or opponent telemetry. No VAC or FACEIT endorsement is claimed.
+The detector checks the provider and player IDs, activity, round phase when supplied, health and active weapon. Consecutive snapshots with the same slot, weapon and reserve and a falling clip generate a fire event. Reloads, changes of weapon, lost GSI heartbeats, death and observed respawns reset or replace the comparison baseline. Health loss produces a damage event. Fatal damage also clears the baseline. Only kind, count, duration and amplitude are sent. The app uses no game memory, injection, hooks, input automation or opponent telemetry. No VAC or FACEIT endorsement is claimed.
 
-GSI reports snapshots. Events entirely between snapshots, such as switching away and back to an identical weapon, may be indistinguishable. The detector favors skipping ambiguous changes. A batch carries the full difference, with playback capped at five short pulses. New vibrations replace ongoing ones, so damage takes priority over simultaneous firing. The patterns are cosmetic.
+GSI reports snapshots. Events entirely between snapshots, such as switching away and back to an identical weapon, may be indistinguishable. The detector favors skipping ambiguous changes. The server treats batched shots and rapid follow-up shots as sustained fire. The first separately reported shot uses its single-shot setting. Pulse durations vary by weapon and only observed changes trigger pulses. A batch carries the full difference, with playback capped at five short pulses. New vibrations replace ongoing ones, so damage takes priority over simultaneous firing. The patterns are cosmetic.
 
 ## Developer tests
 

@@ -20,7 +20,7 @@ ITEMS = {**GUNS, "hegrenade": "High Explosive Grenade", "flashbang": "Flashbang"
          "incgrenade": "Incendiary Grenade", "decoy": "Decoy Grenade",
          "knife": "Knife", "c4": "C4", "other": "Other / unarmed"}
 PATH = Path(os.getenv("LOCALAPPDATA", Path.home())) / "HaptiCS" / "profiles.json"
-DEFAULT = {"fire": 90, "damage": 90, "jump": 80, "test": 100}
+DEFAULT = {"fire": 90, "damage": 100, "jump": 80, "test": 100}
 
 
 def item_id(name):
@@ -53,6 +53,8 @@ def save(values, path=PATH):
 
 
 def strength(values, key, kind):
+    if kind == "damage":
+        return 100
     return values.get(f"{key}.{kind}", DEFAULT[kind])
 
 

@@ -198,9 +198,8 @@ class App:
                 if not self.hub or self.test["state"] != "normal" or not self.hub.clients:
                     note.config(text="Start the server and connect a phone to preview.")
                     return
-                ms = {"jump": 50, "damage": 65, "fire": profiles.duration(key)}[kind]
-                event = dict(kind="test", count=2 if kind == "damage" else 1,
-                             ms=ms, preview=value.get())
+                ms = 50 if kind == "jump" else profiles.duration(key)
+                event = dict(kind="test", count=1, ms=ms, preview=value.get())
                 self.submit(self.hub.broadcast(event), "pulse")
                 note.config(text=f"Preview sent   •   {caption} at {value.get()}%")
 
@@ -221,9 +220,10 @@ class App:
                 key = keys[choices.curselection()[0]]
                 title(panel, profiles.ITEMS[key], 14).pack(fill="x")
                 if key in profiles.GUNS:
-                    control(key, "fire", "Shooting")
-                control(key, "damage", "Hit")
-                tk.Label(panel, text="Hit applies when you take damage while holding this item.",
+                    control(key, "fire", "Single shot")
+                    title(panel, "Sustained fire   100%  (fixed)").pack(fill="x", pady=4)
+                title(panel, "Damage           100%  (fixed)").pack(fill="x", pady=4)
+                tk.Label(panel, text="Damage feedback applies regardless of the item held.",
                          bg=BG, fg=FG, wraplength=385, justify="left").pack(anchor="w")
             else:
                 title(panel, "No matching items").pack(fill="x")

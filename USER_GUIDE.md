@@ -28,8 +28,8 @@ Start CS2 and join a practice match. The PC should show **GSI Connected** once t
 
 Open **Weapon & jump settings** on your PC and search for an item.
 
-- **Shooting** controls the vibration when you fire. Grenades only have a Hit setting.
-- **Hit** controls the vibration when you take damage while holding that item. CS2 doesn't tell the app what hit you.
+- **Single shot** controls isolated shots and the first shot of a burst. Rapid follow-up shots and groups of shots reported together always use 100%. Pulse length varies by weapon.
+- **Damage** always uses 100% when you lose health, including fatal hits. Your phone must support adjustable vibration to reproduce the requested strength.
 - **Jump** applies to all items. It estimates jumps from movement and only works when CS2 sends enough position updates.
 
 Click **Test** to feel a setting or **Reset** to restore its default. Changes save automatically. You can switch each type of feedback on or off on your phone.

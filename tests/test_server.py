@@ -54,25 +54,47 @@ class DetectorTests(unittest.TestCase):
             frame = sample(hp-85, "weapon_hegrenade", hp)
             frame["player"]["weapons"]["weapon_0"]["type"] = "Grenade"
             events = d.feed(frame)
-        self.assertEqual(events, [dict(kind="damage", count=2, ms=65, item="hegrenade")])
+        self.assertEqual(events, [dict(kind="damage", count=2, ms=65)])
         self.assertNotIn("hegrenade", profiles.GUNS)
         self.assertEqual(profiles.matches("high explosive"), ["hegrenade"])
         self.assertEqual(profiles.matches("glock18"), ["glock"])
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "profiles.json"
             profiles.save({"hegrenade.damage": 98}, path)
-            self.assertEqual(profiles.strength(profiles.load(path), "hegrenade", "damage"), 98)
+            self.assertEqual(profiles.strength(profiles.load(path), "hegrenade", "damage"), 100)
             profiles.save({}, path)
-            self.assertEqual(profiles.strength(profiles.load(path), "hegrenade", "damage"), 90)
+            self.assertEqual(profiles.strength(profiles.load(path), "hegrenade", "damage"), 100)
 
     def test_transitions(self):
         d = Detector()
         for frame in (sample(30), sample(8, "weapon_deagle"), sample(7, state="reloading"),
-                      sample(30), sample(0, hp=0), sample(9), sample(8, uid="2"),
+                      sample(30), {}, sample(9), sample(8, uid="2"),
                       sample(6), sample(5, reserve=60), sample(30, reserve=60),
                       sample(30, reserve=60), {}, sample(1)):
             self.assertEqual(d.feed(frame), [])
         self.assertEqual(d.feed(sample(0))[0]["count"], 1)
+
+    def test_sustained_fire(self):
+        d = Detector()
+        d.feed(sample(30), 1)
+        self.assertFalse(d.feed(sample(29), 1.1)[0]["sustained"])
+        self.assertEqual(d.feed(sample(29), 1.15), [])
+        self.assertTrue(d.feed(sample(28), 1.2)[0]["sustained"])
+        self.assertFalse(d.feed(sample(27), 2)[0]["sustained"])
+        self.assertEqual(d.feed(sample(30), 2.05), [])
+        self.assertFalse(d.feed(sample(29), 2.1)[0]["sustained"])
+        self.assertTrue(d.feed(sample(26), 3)[0]["sustained"])
+        self.assertEqual(d.feed(sample(10, "weapon_mp9"), 3.05), [])
+        self.assertFalse(d.feed(sample(9, "weapon_mp9"), 3.1)[0]["sustained"])
+
+    def test_fatal_damage(self):
+        d = Detector()
+        d.feed(sample(20))
+        death = sample(0, hp=0)
+        death["round"]["phase"] = "over"
+        self.assertEqual(d.feed(death), [dict(kind="damage", count=2, ms=65)])
+        self.assertEqual(d.feed(death), [])
+        self.assertEqual(d.feed(sample(10)), [])
 
     def test_damage(self):
         d = Detector()
@@ -113,7 +135,7 @@ class Integration(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual([(e["kind"], e["count"]) for e in events],
                                      [("fire", 3), ("fire", 1), ("test", 2)])
                     self.assertNotEqual(events[0]["ms"], events[1]["ms"])
-                    self.assertEqual([e["power"] for e in events], [230, 230, 255])
+                    self.assertEqual([e["power"] for e in events], [255, 230, 255])
                 hub.profiles = {"glock.fire": 70, "glock.damage": 98, ".jump": 80}
                 for clip in (12, 11):
                     frame = sample(clip, "weapon_glock")
@@ -122,8 +144,11 @@ class Integration(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(response.status, 200)
                 shot = await asyncio.wait_for(a.receive_json(), 2)
                 self.assertEqual((shot["power"], shot["ms"]), (179, 45))
-                await hub.broadcast(dict(kind="damage", item="glock", count=2, ms=65))
-                self.assertEqual(await a.receive_json(), dict(kind="damage", count=2, ms=65, power=250))
+                await hub.broadcast(dict(kind="fire", item="glock", count=1, ms=45, sustained=True))
+                self.assertEqual(await a.receive_json(), dict(kind="fire", count=1, ms=45, power=255))
+                async with client.post(f"http://127.0.0.1:{port}/gsi", json=sample(0, "weapon_glock", hp=0)) as response:
+                    self.assertEqual(response.status, 200)
+                self.assertEqual(await a.receive_json(), dict(kind="damage", count=2, ms=65, power=255))
                 await hub.broadcast(dict(kind="jump", count=1, ms=50))
                 self.assertEqual((await a.receive_json())["power"], 204)
 
