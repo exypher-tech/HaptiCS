@@ -3,7 +3,12 @@ package dev.haptics.cs;
 import android.app.Activity;
 import android.content.*;
 
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import android.os.*;
 import android.text.InputType;
 import android.util.Patterns;
@@ -11,7 +16,8 @@ import android.view.*;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-    private static final int BG = 0xff10151d, PANEL = 0xff202c3a, MINT = 0xff64e4bf, WHITE = 0xffeef5fb;
+    private static final int BG = 0xff000000, PANEL = 0xff121212, WHITE = 0xffffffff;
+    private static final int AMBER = 0xffffb32c, BLUE = 0xff68baff;
     private LinearLayout body;
     private TextView state;
     private Button connect, disconnect;
@@ -31,7 +37,13 @@ public class MainActivity extends Activity {
         GradientDrawable box = new GradientDrawable();
         box.setColor(color);
         box.setCornerRadius(dp(13));
-        view.setBackground(box);
+        if (view instanceof TextView) {
+            TextView label = (TextView) view;
+            label.setTypeface(Typeface.MONOSPACE);
+            label.setTextColor(WHITE);
+        }
+        view.setBackground(view instanceof Button
+            ? new RippleDrawable(ColorStateList.valueOf(0x33000000), box, null) : box);
         view.setPadding(dp(16), dp(13), dp(16), dp(13));
         body.addView(view, layout);
         return view;
@@ -58,10 +70,11 @@ public class MainActivity extends Activity {
     }
 
     private Button button(String title, boolean primary, View.OnClickListener action) {
-        Button b = add(new Button(this), primary ? MINT : PANEL);
+        Button b = add(new Button(this), primary ? AMBER : BLUE);
         b.setText(title);
         b.setAllCaps(false);
-        b.setTextColor(primary ? BG : WHITE);
+        b.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        b.setTextColor(BG);
         b.setOnClickListener(action);
         return b;
     }
@@ -70,6 +83,9 @@ public class MainActivity extends Activity {
         Switch s = add(new Switch(this), PANEL);
         s.setText(title);
         s.setTextSize(16);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states, new int[]{BLUE, WHITE}));
+        s.setTrackTintList(new ColorStateList(states, new int[]{0xff325d80, 0xff525252}));
         s.setChecked(prefs.getBoolean(key, true));
         s.setOnCheckedChangeListener((v, on) -> prefs.edit().putBoolean(key, on).apply());
     }
@@ -97,13 +113,16 @@ public class MainActivity extends Activity {
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         header.addView(logo, dp(62), dp(62));
         TextView title = new TextView(this);
-        title.setText(R.string.app_name);
+        SpannableString brand = new SpannableString(getString(R.string.app_name));
+        brand.setSpan(new ForegroundColorSpan(BLUE), brand.length() - 2, brand.length(), 0);
+        title.setText(brand);
+        title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         title.setTextSize(30);
-        title.setTextColor(WHITE);
+        title.setTextColor(AMBER);
         title.setPadding(dp(12), 0, 0, 0);
         header.addView(title);
         body.addView(header, -1, -2);
-        state = text(Link.status, 16, MINT);
+        state = text(Link.status, 16, WHITE);
         heading = text("Looking for PCs…", 16, WHITE);
         nearby = new LinearLayout(this);
         nearby.setOrientation(LinearLayout.VERTICAL);
@@ -155,7 +174,8 @@ public class MainActivity extends Activity {
         pc.setTag(key);
         pc.setAllCaps(false);
         pc.setText(name + "   •   " + key);
-        pc.setBackgroundTintList(android.content.res.ColorStateList.valueOf(MINT));
+        pc.setBackgroundTintList(ColorStateList.valueOf(AMBER));
+        pc.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         pc.setTextColor(BG);
         pc.setOnClickListener(v -> {
             ip.setText(host);

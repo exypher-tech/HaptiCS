@@ -10,7 +10,17 @@ from tkinter import ttk, filedialog, messagebox
 import profiles
 from server import Hub, adapters, configure, locate
 
-BG, PANEL, FG, GREEN = "#10151d", "#202c3a", "#eef5fb", "#64e4bf"
+BG, PANEL, FG = "#000000", "#121212", "#ffffff"
+AMBER, BLUE = "#ffb32c", "#68baff"
+MONO = "Consolas"
+
+
+def action_button(parent, text, command, primary=False, compact=False):
+    return tk.Button(parent, text=text, command=command, font=(MONO, 10, "bold"),
+                     bg=AMBER if primary else BLUE, fg=BG, activeforeground=BG,
+                     activebackground="#ffd07a" if primary else "#a3d6ff",
+                     disabledforeground="#414141", relief="flat", cursor="hand2",
+                     padx=7 if compact else 12, pady=4 if compact else 7)
 
 
 class App:
@@ -25,11 +35,19 @@ class App:
         root.minsize(680, 660)
         root.columnconfigure(0, weight=1)
         root.rowconfigure(10, weight=1)
-        root.option_add("*Font", "{Segoe UI} 10")
+        root.option_add("*Font", f"{MONO} 10")
+        root.option_add("*TCombobox*Listbox.background", PANEL)
+        root.option_add("*TCombobox*Listbox.foreground", FG)
+        root.option_add("*TCombobox*Listbox.selectBackground", "#363636")
+        root.option_add("*TCombobox*Listbox.selectForeground", FG)
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("TCombobox", fieldbackground=PANEL, foreground=FG, arrowcolor=GREEN,
-                        background=PANEL, padding=6)
+        style.configure("TCombobox", fieldbackground=PANEL, foreground=FG, arrowcolor=FG, selectbackground=PANEL, selectforeground=FG,
+                        background=PANEL, padding=6, bordercolor="#363636",
+                        lightcolor=PANEL, darkcolor=PANEL)
+        style.configure("Vertical.TScrollbar", background="#464646", troughcolor=BG,
+                        arrowcolor=FG, bordercolor=BG, darkcolor=BG, lightcolor=BG)
+        style.configure("TSeparator", background="#383838")
         style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", FG)])
         self.events = queue.SimpleQueue()
         self.loop = asyncio.new_event_loop()
@@ -43,14 +61,12 @@ class App:
             return f
 
         def label(parent, title, color=FG, size=10):
-            widget = tk.Label(parent, text=title, bg=BG, fg=color, font=("Segoe UI", size, "bold"))
+            widget = tk.Label(parent, text=title, bg=BG, fg=color, padx=0, font=(MONO, size, "bold"))
             widget.pack(side="left", padx=(0, 10))
             return widget
 
         def button(parent, text, command, primary=False):
-            b = tk.Button(parent, text=text, command=command, bg=GREEN if primary else PANEL,
-                          fg=BG if primary else FG, relief="flat", padx=12, pady=6,
-                          activebackground="#9bbace", cursor="hand2")
+            b = action_button(parent, text, command, primary)
             b.pack(side="left", padx=(0, 8))
             return b
 
@@ -62,27 +78,20 @@ class App:
 
         header = row(0)
         tk.Label(header, image=self.logo, bg=BG).pack(side="left", padx=(0, 10))
-        label(header, "HaptiCS", GREEN, 21)
+        label(header, "Hapti", AMBER, 23).pack_configure(padx=0)
+        label(header, "CS", BLUE, 23).pack_configure(padx=(0, 20))
         self.status = label(header, "Stopped")
         network = row(1)
         label(network, "Adapter")
         self.addresses = adapters()
-        box = ttk.Combobox(network, state="readonly", values=list(self.addresses))
+        box = ttk.Combobox(network, font=(MONO, 10), state="readonly", values=list(self.addresses))
         self.box = box
         box.pack(side="left", expand=True, fill="x")
-        fields = row(2)
-        label(fields, "Manual address")
-        self.ip = entry(fields, "", 18)
-        label(fields, "Port")
-        self.port = entry(fields, "8765", 6)
-
-        def select(*_):
-            self.ip.delete(0, "end")
-            self.ip.insert(0, self.addresses[box.get()])
-        box.bind("<<ComboboxSelected>>", select)
+        self.port = entry(network, "8765", 6)
+        self.port.pack_configure(expand=False)
+        label(network, "Port").pack_configure(before=self.port, padx=10)
         if self.addresses:
             box.current(0)
-            select()
         controls = row(3)
         self.start = button(controls, "Start Server", self.run, True)
         self.stop = button(controls, "Stop Server", self.halt)
@@ -90,7 +99,7 @@ class App:
         self.stop.config(state="disabled")
         self.test.config(state="disabled")
         feedback = row(4)
-        self.gsi = label(feedback, "GSI   •   Waiting", GREEN)
+        self.gsi = label(feedback, "GSI   •   Waiting")
         self.gsi.config(width=18, anchor="w")
         self.values = profiles.load()
         self.editor = None
@@ -98,7 +107,7 @@ class App:
         button(feedback, "Weapon & jump settings", self.settings, True)
         self.jump_status = label(feedback, "Jump • Waiting for position")
         self.devices = label(row(5), "Android   •   None")
-        label(row(6), "CS2 INSTALLATION", GREEN)
+        label(row(6), "CS2 INSTALLATION")
         directory = row(7)
         try:
             path = locate()
@@ -112,9 +121,9 @@ class App:
                        selectcolor=PANEL, activebackground=BG, activeforeground=FG).pack(side="left")
         button(cfg, "Regenerate", self.install)
         button(cfg, "Remove", lambda: self.install(True))
-        label(row(9), "EVENT LOG", GREEN)
+        label(row(9), "EVENT LOG")
         self.log = tk.Text(root, height=6, bg=PANEL, fg=FG, state="disabled", relief="flat",
-                           padx=12, pady=8, font=("Consolas", 10), wrap="word")
+                           padx=12, pady=8, font=(MONO, 10), wrap="word")
         self.log.grid(row=10, sticky="nsew")
         self.write("Use the same private network on both devices.")
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -132,11 +141,13 @@ class App:
         win.rowconfigure(1, weight=1)
 
         def title(parent, text, size=11):
-            return tk.Label(parent, text=text, fg=GREEN, bg=BG, anchor="w",
-                            font=("Segoe UI", size, "bold"))
+            return tk.Label(parent, text=text, fg=FG, bg=BG, anchor="w",
+                            font=(MONO, size, "bold"))
 
         title(win, "Search weapons").grid(row=0, column=0, sticky="w")
-        title(win, "Feedback profiles", 16).grid(row=0, column=1, sticky="w", padx=20)
+        heading = title(win, "Feedback profiles", 16)
+        heading.config(fg=AMBER)
+        heading.grid(row=0, column=1, sticky="w", padx=20)
         left = tk.Frame(win, bg=BG)
         left.grid(row=1, column=0, sticky="nsew", pady=10)
         query = tk.StringVar()
@@ -145,12 +156,12 @@ class App:
         search.pack(fill="x", ipady=8, pady=(0, 8))
         scroll = ttk.Scrollbar(left)
         scroll.pack(side="right", fill="y")
-        choices = tk.Listbox(left, bg=PANEL, fg=FG, selectbackground=GREEN,
-                             selectforeground=BG, relief="flat", height=17,
+        choices = tk.Listbox(left, bg=PANEL, fg=FG, selectbackground="#393939",
+                             selectforeground=FG, relief="flat", height=17,
                              exportselection=False, yscrollcommand=scroll.set)
         choices.pack(fill="both", expand=True)
         scroll.config(command=choices.yview)
-        panel = tk.Frame(win, bg=BG, width=415, height=365)
+        panel = tk.Frame(win, bg=BG, width=440, height=395)
         panel.grid(row=1, column=1, sticky="nsew", padx=(20, 0), pady=10)
         panel.pack_propagate(False)
         keys = []
@@ -196,11 +207,11 @@ class App:
             value.trace_add("write", change)
             for name, action in [("Reset", lambda: value.set(profiles.DEFAULT[kind])),
                                  ("Test", preview)]:
-                tk.Button(line, text=name, command=action, bg=PANEL, fg=FG,
-                          relief="flat", padx=7).pack(side="right", padx=3)
+                action_button(line, name, action, primary=name == "Test",
+                              compact=True).pack(side="right", padx=3)
             readout.pack(side="right")
             tk.Scale(line, variable=value, from_=70, to=100, orient="horizontal",
-                     bg=BG, troughcolor=PANEL, activebackground=GREEN, highlightthickness=0,
+                     bg=FG, troughcolor="#343434", activebackground="#dddddd", highlightthickness=0,
                      showvalue=False).pack(side="left", expand=True, fill="x", padx=6)
 
         def render(*_):
@@ -273,16 +284,18 @@ class App:
 
     def run(self):
         try:
-            ip = ipaddress.IPv4Address(self.ip.get().strip())
+            address = self.addresses.get(self.box.get())
+            if not address:
+                raise ValueError("Connect to Wi-Fi or Ethernet and reopen HaptiCS.")
+            ip = ipaddress.IPv4Address(address)
             if ip.is_loopback or ip.is_unspecified or ip.is_multicast:
-                raise ValueError("Choose a LAN IPv4 address.")
+                raise ValueError("Choose a Wi-Fi or Ethernet adapter.")
             port = self.number()
         except ValueError as e:
             return self.write(str(e))
         self.endpoint = f"{ip}:{port}"
         self.start.config(state="disabled")
         self.box.config(state="disabled")
-        self.ip.config(state="readonly", readonlybackground=PANEL)
         self.port.config(state="readonly", readonlybackground=PANEL)
         self.status.config(text="Starting…")
         self.hub = Hub(lambda k, v: self.events.put((k, v)), self.values.copy())
@@ -329,7 +342,6 @@ class App:
                 self.seen = 0
                 self.start.config(state="normal")
                 self.box.config(state="readonly")
-                self.ip.config(state="normal")
                 self.port.config(state="normal")
                 self.status.config(text="Stopped")
                 self.write(f"{value} • Check adapter, port and firewall." if value else "Stopped")
